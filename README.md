@@ -40,6 +40,10 @@ Rolling window 후보 50, 100, 200, 500을 동일한 XGBoost 및 walk-forward �
 
 Random split에서는 XGBoost가 `RMSE ≈ 0.0116`, `R² ≈ 0.998`을 기록했지만, time-based split에서는 `RMSE ≈ 0.2079`, `R² ≈ -15.01`로 성능이 크게 낮아졌습니다. 미래 열화 상태가 학습 데이터에 섞이는 random split의 낙관적 평가와 후기 열화 구간의 feature distribution shift를 확인한 결과입니다.
 
+![Random split과 Time-based split의 실제값 대 예측값 비교](results/figures/random_vs_time_split.png)
+
+*왼쪽(Random split)은 점이 대각선에 붙어 R² 0.998로 보이지만, 오른쪽(Time-based split)에서는 같은 모델이 후기 구간을 0.3~0.7로 크게 높게 예측합니다(R² −15.01). 같은 모델, 같은 데이터인데 검증 방식만 바꾼 결과입니다.*
+
 ## 핵심 발견
 
 RUL label이 Time Index와 사실상 완전한 선형 관계(`R² ≈ 1.0`)를 가진다는 사실을 확인했습니다. 이 데이터에서는 센서 정보 없이 시간만 사용한 Linear Regression이 RUL을 사실상 완벽하게 설명합니다.
