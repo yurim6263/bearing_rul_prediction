@@ -2,13 +2,22 @@
 
 4개의 Bearing Sensor 시계열을 사용해 잔여 수명(Remaining Useful Life, RUL)을 예측하고, 시간 순서 검증을 통해 센서 기반 모델의 한계를 분석한 프로젝트입니다.
 
+## 한눈에 보기
+
+- **문제**: 센서 4개의 시계열로 베어링의 잔여 수명(RUL)을 예측할 수 있는가
+- **방법**: Rolling 통계·추세 feature 16개로 4개 모델을 비교하고, 무작위 분할 대신 시간 순서 분할과 walk-forward 검증으로 평가
+- **결과**: 무작위 분할에서 R² 0.998이던 XGBoost가 시간 순서 분할에서는 R² −15.01로 무너졌습니다. 이 데이터의 RUL은 시간과 사실상 선형이라, 최종 모델은 Time-only Linear Regression이 되었습니다
+- **의미**: 높은 점수가 나오는 검증 방식이 실제 일반화 성능을 보장하지 않는다는 것을 직접 확인한 분석입니다
+
 ## 프로젝트 개요
 
-- Train: 27,000 samples
-- Test: 3,000 samples
-- Sensors: 4
-- Task: Bearing sensor 기반 RUL prediction
-- Validation: Time-based split 및 Walk-forward validation
+| 항목 | 내용 |
+|---|---|
+| 학습 데이터 | 27,000개 샘플(센서 4개 + RUL label) |
+| 테스트 데이터 | 3,000개 샘플(센서 4개) |
+| 과제 | 베어링 센서 기반 RUL 예측 |
+| 검증 | 시간 순서 분할(time-based split), walk-forward validation |
+| 환경 | Python, pandas, scikit-learn, XGBoost, matplotlib, Jupyter |
 
 ## 데이터
 
@@ -27,6 +36,10 @@ RMS feature는 Rolling Mean과 0.99999 이상의 높은 상관관계를 보여 �
 
 Rolling window 후보 50, 100, 200, 500을 동일한 XGBoost 및 walk-forward 조건에서 비교했으며, 최종적으로 **Rolling Window 50**을 선택했습니다.
 
+![센서 4개의 Rolling Mean 열화 패턴](results/figures/rolling_mean_degradation.png)
+
+*센서 4개의 Rolling Mean을 0~1로 맞춘 그래프입니다. 점선은 전체 시간의 80%, 90% 지점이고, 마지막 구간에서 값이 급격히 바뀌어 학습 때 보지 못한 분포가 후기에 나타납니다.*
+
 ## 모델 및 검증
 
 센서 기반 모델은 다음 네 가지를 비교했습니다.
@@ -36,7 +49,9 @@ Rolling window 후보 50, 100, 200, 500을 동일한 XGBoost 및 walk-forward �
 - XGBoost
 - MLP
 
-센서 모델 중 **XGBoost**가 가장 우수했습니다. Window 50에서 XGBoost의 walk-forward mean RMSE는 약 **0.1049**였습니다.
+![센서 기반 모델별 검증 RMSE](results/figures/sensor_model_rmse.png)
+
+센서 모델 중 **XGBoost**가 가장 우수했습니다(검증 RMSE가 낮을수록 좋음). Window 50에서 XGBoost의 walk-forward mean RMSE는 약 **0.1049**였습니다.
 
 Random split에서는 XGBoost가 `RMSE ≈ 0.0116`, `R² ≈ 0.998`을 기록했지만, time-based split에서는 `RMSE ≈ 0.2079`, `R² ≈ -15.01`로 성능이 크게 낮아졌습니다. 미래 열화 상태가 학습 데이터에 섞이는 random split의 낙관적 평가와 후기 열화 구간의 feature distribution shift를 확인한 결과입니다.
 
@@ -82,6 +97,7 @@ RUL label이 Time Index와 사실상 완전한 선형 관계(`R² ≈ 1.0`)를 �
 │       ├── bearing_train_final.csv
 │       └── bearing_test_question.csv
 ├── results/
+│   ├── figures/                            # README에 쓰는 그래프
 │   ├── predictions/
 │   │   ├── xgboost_test_prediction.csv
 │   │   └── final_time_rul_prediction.csv
